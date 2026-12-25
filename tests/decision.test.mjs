@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {decide,DEFAULT_ANSWERS} from '../src/lib/decision.ts';
+const use=(changes)=>decide({...DEFAULT_ANSWERS,...changes});
+test('single response, no tools -> prompt',()=>assert.equal(use({}).path,'prompt'));
+test('single response but tools -> workflow',()=>assert.equal(use({tools:'yes'}).path,'workflow'));
+test('multiple known steps -> workflow',()=>assert.equal(use({single:'no',known:'yes'}).path,'workflow'));
+test('unknown steps and dynamic investigation -> agent',()=>assert.equal(use({known:'no',single:'no',investigate:'yes',tools:'yes'}).path,'agent'));
+test('dynamic but predefined steps -> workflow first',()=>assert.equal(use({known:'yes',single:'no',investigate:'yes'}).path,'workflow'));
+test('unknown steps without dynamic investigation -> workflow',()=>assert.equal(use({known:'no',single:'no',investigate:'no'}).path,'workflow'));
+test('unsure steps with dynamic investigation -> workflow',()=>assert.equal(use({known:'unsure',single:'no',investigate:'yes'}).path,'workflow'));
+test('uncertainty adds risk',()=>assert.ok(use({single:'unsure'}).risks.some(x=>x.includes('unanswered'))));
+test('high stakes adds oversight regardless of architecture',()=>{for(const x of [{risk:'high'},{risk:'high',single:'no'},{risk:'high',known:'no',single:'no',investigate:'yes'}]) assert.ok(use(x).risks.some(y=>y.includes('Consequential')))});
+test('approval adds approval gate',()=>assert.ok(use({approval:'yes'}).risks.some(x=>x.includes('Require approval'))));
+test('uncertain approval requires clarification',()=>assert.ok(use({approval:'unsure'}).risks.some(x=>x.includes('Clarify'))));
+test('unknown tool need requires tool clarification',()=>assert.ok(use({tools:'unsure'}).risks.some(x=>x.includes('Determine whether tools'))));
+test('all 3 recommendation paths are reachable',()=>assert.deepEqual(new Set([use({}).path,use({single:'no'}).path,use({known:'no',single:'no',investigate:'yes',tools:'yes'}).path]),new Set(['prompt','workflow','agent'])));
+test('all 3x3x3x3x3x3 combinations yield valid safe outputs',()=>{let count=0;for(const known of ['yes','no','unsure'])for(const single of ['yes','no','unsure'])for(const tools of ['yes','no','unsure'])for(const investigate of ['yes','no','unsure'])for(const risk of ['low','medium','high'])for(const approval of ['yes','no','unsure']){const output=decide({known,single,tools,investigate,risk,approval});assert.ok(['prompt','workflow','agent'].includes(output.path));assert.ok(output.why.length);assert.ok(output.start.length);assert.ok(output.risks.length);assert.ok(output.note.includes('Educational'));count++}assert.equal(count,729)});
