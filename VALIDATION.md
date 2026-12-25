@@ -1,3 +1,33 @@
+# Production build validation — 25 December 2026
+
+**Status: PASS (local production export). No deployment initiated.**
+
+This supersedes the environment-limited build statements in the historical review below.
+
+## Reproducible build
+- Node.js 24.24.0, npm 11.21.3, Next.js 15.5.31, PostCSS 8.5.35.
+- A clean `npm ci` from the checked-in lockfile succeeded; `npm run typecheck` passed; `NEXT_TELEMETRY_DISABLED=1 npm run build` exited 0.
+- Next.js compiled without build/compiler warnings and generated the static homepage and 404 into `out/`. First Load JS reported by Next: 106 kB.
+- `npm audit --omit=dev` reported 0 known vulnerabilities at verification time. The patched PostCSS override addresses the prior transitive audit findings.
+- Vercel settings: Next.js preset, Node 24.x, `npm ci`, `npm run build`, output `out`. No environment variables required.
+
+## Actual compiled-export browser smoke test
+- Served the real `out/` directory by local HTTP (no preview HTML substituted) and exercised it using headless Chromium.
+- 320, 390, 768 and 1440px: no horizontal page overflow; headings, local logos and internal anchor targets present.
+- Download links returned the exact static PDF/ZIP bytes and browser download completed; external JazzClub registration links use a new tab and noopener.
+- Prompt, workflow and agent recommendation paths, high-impact warning, reset and mobile navigation. All 14 deterministic unit tests pass, including all 729 combinations.
+- No JS page errors, HTTP errors, third-party network requests, cookies or local/session storage entries during the test.
+- HTML meta robots remains noindex/nofollow; disallow-all robots.txt and Vercel X-Robots-Tag configuration retained.
+
+## Remaining pre-publication checks
+- Vercel-hosted build itself has not been run; no project was deployed. Import the verified revision only after launch approval.
+- Device-specific Instagram in-app, iOS Safari, Android and full screen-reader testing have not been performed. Validate the external registration form independently without submitting personal information.
+- Keep the indexing restrictions during review. Existing screenshots belong to the original review previews, not the production-export browser smoke test.
+
+---
+
+# Historical review record (before production verification)
+
 # Validation — All That Jazz Episode 03
 
 Date: 2026-12-25
